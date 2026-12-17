@@ -24,6 +24,60 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Auto-prepare web files & Capacitor config
+        run: |
+          mkdir -p www
+
+          if [ ! -f "www/index.html" ]; then
+            ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              unzip -o "$ZIP_FILE" -d _extracted
+            fi
+          fi
+
+          if [ ! -f "www/index.html" ]; then
+            HTML_FILE=$(find . -maxdepth 4 -name "index.html" -not -path "./node_modules/*" | head -n 1)
+            if [ -z "$HTML_FILE" ]; then
+              HTML_FILE=$(find . -maxdepth 4 -name "*.html" -not -path "./node_modules/*" | head -n 1)
+            fi
+            if [ -z "$HTML_FILE" ]; then
+              echo "Error: No HTML or ZIP game file found in repository."
+              exit 1
+            fi
+            cp "$HTML_FILE" www/index.html
+          fi
+
+          if [ ! -f "package.json" ]; then
+            cat << 'EOF' > package.json
+          {
+            "name": "8-pool-3d-billiards",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/android": "^6.1.2"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.1.2"
+            }
+          }
+          EOF
+          fi
+
+          if [ ! -f "capacitor.config.json" ]; then
+            cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.pool3d.billiards",
+            "appName": "8 Pool 3D",
+            "webDir": "www",
+            "android": {
+              "allowMixedContent": true,
+              "backgroundColor": "#070b14"
+            }
+          }
+          EOF
+          fi
+
       - name: Install dependencies & generate Android project
         run: |
           npm install
